@@ -14,8 +14,8 @@ Une ligne par tâche (ou par correction importante).
 
 | Date | Tâche | Hash du commit | Jeux d'essai vérifiés (numéros) | Relecture croisée (qui a relu, remarque) |
 |---|---|---|---|---|
-| 2026-18-12 | R3 |  | | |
-| 2026-18-12 | | | | |
+| 2026-18-12 | R3 | Creation R3 et R4 | 15, 17| Fiarovana - Structure un peu complique |
+| 2026-18-12 | R4 | Creation R3 et R4 | 18, 19| Fiarovana - Structure bien pose |
 | 2026-18-12 | | | | |
 
 ## Difficultés rencontrées
