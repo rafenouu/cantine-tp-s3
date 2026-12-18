@@ -188,58 +188,28 @@ if ($message === null) {
         }
     }
 }
-// Insertion si R1 et R2 sont correctes
-if ($message === null) {
-    $requete = $pdo->prepare(
-        'INSERT INTO reservations
-        (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
-        VALUES
-        (:client, :menu, :couverts, :date_debut, :date_fin, 0, :statut, :date_reservation)'
-    );
-    $requete->execute([
-        'client' => $client,
-        'menu' => $menu,
-        'couverts' => (int) $couverts,
-        'date_debut' => $dateDebut,
-        'date_fin' => $dateFin,
-        'statut' => 'confirmee',
-        'date_reservation' => $_POST['date_jour'] ?? '2026-03-02'
-    ]);
-    $message = "Réservation enregistrée avec succès !";
-    $type = 'succes';
-}
+// // Insertion si R1 et R2 sont correctes
+// if ($message === null) {
+//     $requete = $pdo->prepare(
+//         'INSERT INTO reservations
+//         (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
+//         VALUES
+//         (:client, :menu, :couverts, :date_debut, :date_fin, 0, :statut, :date_reservation)'
+//     );
+//     $requete->execute([
+//         'client' => $client,
+//         'menu' => $menu,
+//         'couverts' => (int) $couverts,
+//         'date_debut' => $dateDebut,
+//         'date_fin' => $dateFin,
+//         'statut' => 'confirmee',
+//         'date_reservation' => $_POST['date_jour'] ?? '2026-03-02'
+//     ]);
+//     $message = "Réservation enregistrée avec succès !";
+//     $type = 'succes';
+// }
 
-    // R3 : Delai de preparation (au moins 2 jours après date_jour)
-    if ($message === null && ecartJours($dateJour, $dateDebut) < 2) {
-        $message = "R3 : Le premier jour doit être au moins 2 jours après la date du jour.";
-    }
 
-    // R4 : Disponibilite (max 120 couverts par jour)
-    if ($message === null) {
-        $nbCouverts = (int) $couverts;
-        $jdDebut = gregoriantojd(
-            (int) substr($dateDebut, 5, 2),
-            (int) substr($dateDebut, 8, 2),
-            (int) substr($dateDebut, 0, 4)
-        );
-        $jdFin = gregoriantojd(
-            (int) substr($dateFin, 5, 2),
-            (int) substr($dateFin, 8, 2),
-            (int) substr($dateFin, 0, 4)
-        );
-
-        for ($jd = $jdDebut; $jd <= $jdFin; $jd++) {
-            [$mois, $jour, $annee] = explode('/', jdtogregorian($jd));
-            $jourIso = sprintf('%04d-%02d-%02d', (int) $annee, (int) $mois, (int) $jour);
-
-            $deja = couvertsDejaReserves($pdo, $jourIso);
-            if ($deja + $nbCouverts > 120) {
-                $restants = 120 - $deja;
-                $message = "R4 : Capacité dépassée le {$jourIso} (places restantes : {$restants}).";
-                break;
-            }
-        }
-    }
 
     // 5. Si toutes les vérifications sont correctes
     if ($message === null) {
@@ -273,6 +243,39 @@ if ($message === null) {
             . number_format($montant, 0, '', ' ') . ' Ar.';
         $type = 'succes';
     }
+
+    // R3 : Delai de preparation (au moins 2 jours après date_jour)
+    if ($message === null && ecartJours($dateJour, $dateDebut) < 2) {
+        $message = "R3 : Le premier jour doit être au moins 2 jours après la date du jour.";
+    }
+
+    // R4 : Disponibilite (max 120 couverts par jour)
+    if ($message === null) {
+        $nbCouverts = (int) $couverts;
+        $jdDebut = gregoriantojd(
+            (int) substr($dateDebut, 5, 2),
+            (int) substr($dateDebut, 8, 2),
+            (int) substr($dateDebut, 0, 4)
+        );
+        $jdFin = gregoriantojd(
+            (int) substr($dateFin, 5, 2),
+            (int) substr($dateFin, 8, 2),
+            (int) substr($dateFin, 0, 4)
+        );
+
+        for ($jd = $jdDebut; $jd <= $jdFin; $jd++) {
+            [$mois, $jour, $annee] = explode('/', jdtogregorian($jd));
+            $jourIso = sprintf('%04d-%02d-%02d', (int) $annee, (int) $mois, (int) $jour);
+
+            $deja = couvertsDejaReserves($pdo, $jourIso);
+            if ($deja + $nbCouverts > 120) {
+                $restants = 120 - $deja;
+                $message = "R4 : Capacité dépassée le {$jourIso} (places restantes : {$restants}).";
+                break;
+            }
+        }
+    }
+
 
     // 6. Réaffichage de la page
     Flight::render('accueil', [
