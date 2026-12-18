@@ -168,6 +168,46 @@ Flight::route('POST /reserver', function () {
             $message = "R1 : Le menu sélectionné n'existe pas.";
         }
     }
+        // R2 : DATES CORRECTES
+if ($message === null) {
+    if (
+        !dateValide($dateDebut)
+        || !dateValide($dateFin)
+    ) {
+        $message = "R2 : Les dates doivent être réelles et au format AAAA-MM-JJ.";
+    } else {
+        $debut = new DateTimeImmutable($dateDebut);
+        $fin = new DateTimeImmutable($dateFin);
+        if ($fin < $debut) {
+            $message = "R2 : La date de fin ne peut pas être avant la date de début.";
+        } else {
+            $duree = $debut->diff($fin)->days + 1;
+            if ($duree > 5) {
+                $message = "R2 : La réservation ne peut pas dépasser 5 jours.";
+            }
+        }
+    }
+}
+// Insertion si R1 et R2 sont correctes
+if ($message === null) {
+    $requete = $pdo->prepare(
+        'INSERT INTO reservations
+        (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
+        VALUES
+        (:client, :menu, :couverts, :date_debut, :date_fin, 0, :statut, :date_reservation)'
+    );
+    $requete->execute([
+        'client' => $client,
+        'menu' => $menu,
+        'couverts' => (int) $couverts,
+        'date_debut' => $dateDebut,
+        'date_fin' => $dateFin,
+        'statut' => 'confirmee',
+        'date_reservation' => $_POST['date_jour'] ?? '2026-03-02'
+    ]);
+    $message = "Réservation enregistrée avec succès !";
+    $type = 'succes';
+}
 
     // R3 : Delai de preparation (au moins 2 jours après date_jour)
     if ($message === null && ecartJours($dateJour, $dateDebut) < 2) {
