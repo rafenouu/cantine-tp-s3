@@ -88,6 +88,32 @@ function couvertsDejaReserves(PDO $pdo, string $jour): int
     return (int) $requete->fetchColumn();
 }
 
+function calculerMontant(int $prixCouvert, int $couvertsParJour, int $nbJours, int $ecart): int
+{
+    $repas = $couvertsParJour * $nbJours;
+
+    // R5 : prix de base + majoration express (10 %) si écart de 2 à 4 jours
+    $montant = $repas * $prixCouvert;
+    if ($ecart >= 2 && $ecart <= 4) {
+        $montant += intdiv($montant, 10);
+    }
+
+    // R6 : remise grand groupe (10 %) si repas >= 100
+    if ($repas >= 100) {
+        $montant -= intdiv($montant, 10);
+    }
+
+    // R7 : arrondi à la centaine d'Ariary supérieure (sans flottant)
+    $reste = $montant % 100;
+    if ($reste !== 0) {
+        $montant += 100 - $reste;
+    }
+
+    return $montant;
+}
+
+
+
 Flight::route('POST /reserver', function () {
 
     $pdo = Database::connexion();
@@ -177,8 +203,34 @@ Flight::route('POST /reserver', function () {
 
     // 5. Si toutes les vérifications sont correctes
     if ($message === null) {
+        $requetePrix = $pdo->prepare('SELECT prix FROM menus WHERE code = :code');
+        $requetePrix->execute(['code' => $menu]);
+        $prixCouvert = (int) $requetePrix->fetchColumn();
 
-        $message = "R1 : Toutes les saisies sont correctes.";
+        $nbJours = ecartJours($dateDebut, $dateFin) + 1;
+        $ecart = ecartJours($dateJour, $dateDebut);
+        $montant = calculerMontant($prixCouvert, (int) $couverts, $nbJours, $ecart);
+
+        $requete = $pdo->prepare(
+            'INSERT INTO reservations
+            (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
+            VALUES
+            (:client, :menu, :couverts, :date_debut, :date_fin, :montant, :statut, :date_reservation)'
+        );
+
+        $requete->execute([
+            'client' => $client,
+            'menu' => $menu,
+            'couverts' => (int) $couverts,
+            'date_debut' => $dateDebut,
+            'date_fin' => $dateFin,
+            'montant' => $montant,
+            'statut' => 'confirmee',
+            'date_reservation' => $dateJour,
+        ]);
+
+        $message = 'Réservation enregistrée. Montant : '
+            . number_format($montant, 0, '', ' ') . ' Ar.';
         $type = 'succes';
     }
 
