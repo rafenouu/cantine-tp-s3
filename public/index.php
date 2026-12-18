@@ -8,6 +8,26 @@ use App\Database;
 
 Flight::set('flight.views.path', __DIR__ . '/../views');
 
+function dateValide(string $date): bool
+{
+    $objet = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
+
+    if ($objet === false) {
+        return false;
+    }
+
+    $erreurs = DateTimeImmutable::getLastErrors();
+
+    return $objet->format('Y-m-d') === $date
+        && (
+            $erreurs === false
+            || (
+                $erreurs['warning_count'] === 0
+                && $erreurs['error_count'] === 0
+            )
+        );
+}
+
 // Page d'accueil : formulaire de réservation et liste des réservations.
 Flight::route('GET /', function () {
     $pdo = Database::connexion();
@@ -39,6 +59,8 @@ Flight::route('POST /reserver', function () {
     $client = trim($_POST['client'] ?? '');
     $menu = $_POST['menu'] ?? '';
     $couverts = $_POST['couverts'] ?? '';
+    $dateDebut = $_POST['date_debut'] ?? '';
+$dateFin = $_POST['date_fin'] ?? '';
 
     $message = null;
     $type = 'erreur';
@@ -85,13 +107,64 @@ Flight::route('POST /reserver', function () {
 
     }
 
-    // 5. Si toutes les vérifications sont correctes
-    if ($message === null) {
+    // R2 : DATES CORRECTES
 
-        $message = "R1 : Toutes les saisies sont correctes.";
-        $type = 'succes';
+if ($message === null) {
 
+    if (
+        !dateValide($dateDebut)
+        || !dateValide($dateFin)
+    ) {
+
+        $message = "R2 : Les dates doivent être réelles et au format AAAA-MM-JJ.";
+
+    } else {
+
+        $debut = new DateTimeImmutable($dateDebut);
+        $fin = new DateTimeImmutable($dateFin);
+
+        if ($fin < $debut) {
+
+            $message = "R2 : La date de fin ne peut pas être avant la date de début.";
+
+        } else {
+
+            $duree = $debut->diff($fin)->days + 1;
+
+            if ($duree > 5) {
+
+                $message = "R2 : La réservation ne peut pas dépasser 5 jours.";
+
+            }
+
+        }
     }
+}
+
+
+// Insertion si R1 et R2 sont correctes
+if ($message === null) {
+
+    $requete = $pdo->prepare(
+        'INSERT INTO reservations
+        (client, menu, couverts, date_debut, date_fin, montant, statut, date_reservation)
+        VALUES
+        (:client, :menu, :couverts, :date_debut, :date_fin, 0, :statut, :date_reservation)'
+    );
+
+    $requete->execute([
+        'client' => $client,
+        'menu' => $menu,
+        'couverts' => (int) $couverts,
+        'date_debut' => $dateDebut,
+        'date_fin' => $dateFin,
+        'statut' => 'confirmee',
+        'date_reservation' => $_POST['date_jour'] ?? '2026-03-02'
+    ]);
+
+    $message = "Réservation enregistrée avec succès !";
+    $type = 'succes';
+}
 
     // 6. Réaffichage de la page
     Flight::render('accueil', [
@@ -110,7 +183,9 @@ Flight::route('POST /reserver', function () {
         'saisie' => [
             'client' => $client,
             'menu' => $menu,
-            'couverts' => $couverts
+            'couverts' => $couverts,
+            'date_debut' => $dateDebut,
+            'date_fin' => $dateFin
         ],
 
         'dateJour' => $_POST['date_jour'] ?? '2026-03-02'
