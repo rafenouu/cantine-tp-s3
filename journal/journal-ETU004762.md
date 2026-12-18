@@ -6,7 +6,7 @@
 - **Numéro d'étudiant** : ETU004762
 - **Rôle dans le binôme** : A ou B
 - **Dépôt** : 
-- **Binôme** : Aina 
+- **Binôme** : Aina Fiarovana (ETU004970)
 
 ## Journal des tâches
 
