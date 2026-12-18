@@ -7,7 +7,7 @@
 | Étudiant A | RAZAFINDRABAE Fenoahsina | ETU004762 | rafenouu |
 | Étudiant B | ANDRIAHERINIRINA Aina Fiarovana| ETU004970 | AinaFiarovana |
 
-Adresse du dépôt public :  
+Adresse du dépôt public : https://github.com/rafenouu/cantine-tp-s3.git
 
 ---
 
