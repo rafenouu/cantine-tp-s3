@@ -13,8 +13,8 @@
 Une ligne par tâche (ou par correction importante).
 
 | Date | Tâche | Hash du commit | Jeux d'essai vérifiés (numéros) | Relecture croisée (qui a relu, remarque) |
-|18/12/2026|R1/R2|R1/R2|5/14|---|
-| | | | | |
+|18/12/2026|R1/R2|R1/R2|5/14/|-Fenohasina-code milamina-|
+|18/12/26 | R8|R8 | 6/11/12/13|-Fenohasina - ela be  |
 | | | | | |
 | | | | | |
 

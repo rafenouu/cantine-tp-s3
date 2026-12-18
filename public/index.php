@@ -209,4 +209,114 @@ Flight::route('POST /reserver', function () {
     ]);
 });
 
+
+
+// R8 : ANNULATION AVEC REMBOURSEMENT
+
+Flight::route('POST /annuler/@id', function ($id) {
+
+    $pdo = Database::connexion();
+
+    $dateJour = $_POST['date_jour'] ?? '';
+
+    $message = null;
+    $type = 'erreur';
+
+    // 1. Vérifier si la réservation existe
+    $requete = $pdo->prepare(
+        'SELECT * FROM reservations WHERE id = :id'
+    );
+
+    $requete->execute([
+        'id' => $id
+    ]);
+
+    $reservation = $requete->fetch();
+
+    if (!$reservation) {
+
+        $message = "R8 : Cette réservation n'existe pas.";
+
+    }
+
+    // 2. Vérifier si elle est déjà annulée
+    elseif ($reservation['statut'] === 'annulee') {
+
+        $message = "R8 : Cette réservation est déjà annulée.";
+
+    }
+
+    // 3. Vérifier la date du jour
+    elseif (!dateValide($dateJour)) {
+
+        $message = "R8 : La date du jour est invalide.";
+
+    }
+
+    else {
+
+        // 4. Calculer l'écart entre les dates
+        $dateDebut = new DateTimeImmutable($reservation['date_debut']);
+        $dateActuelle = new DateTimeImmutable($dateJour);
+
+        $ecart = (int) $dateActuelle->diff($dateDebut)->format('%r%a');
+
+        if ($ecart < 0) {
+
+            $message = "R8 : Annulation refusée, la réservation a déjà commencé.";
+
+        } else {
+
+            // 5. Déterminer le pourcentage de remboursement
+            if ($ecart >= 7) {
+                $pourcentage = 100;
+            } elseif ($ecart >= 3) {
+                $pourcentage = 50;
+            } else {
+                $pourcentage = 0;
+            }
+
+            // 6. Calculer le remboursement
+            $remboursement = (int) $reservation['montant'] * $pourcentage / 100;
+
+            // 7. Mettre à jour la réservation
+            $requete = $pdo->prepare(
+                "UPDATE reservations
+                 SET statut = 'annulee',
+                     date_annulation = :date_annulation,
+                     remboursement = :remboursement
+                 WHERE id = :id"
+            );
+
+            $requete->execute([
+                'date_annulation' => $dateJour,
+                'remboursement' => $remboursement,
+                'id' => $id
+            ]);
+
+            $message = "R8 : Réservation annulée. Remboursement : "
+                . number_format($remboursement, 0, '', ' ') . " Ar.";
+
+            $type = 'succes';
+        }
+    }
+
+    // 8. Réafficher la page
+    Flight::render('accueil', [
+        'reservations' => $pdo->query(
+            'SELECT * FROM reservations ORDER BY date_debut, id'
+        )->fetchAll(),
+
+        'menus' => $pdo->query(
+            'SELECT code, libelle, prix FROM menus ORDER BY prix'
+        )->fetchAll(),
+
+        'message' => $message,
+        'type' => $type,
+        'saisie' => [],
+        'dateJour' => $dateJour
+    ]);
+
+});
+
 Flight::start();
