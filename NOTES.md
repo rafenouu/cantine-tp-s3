@@ -4,8 +4,8 @@
 
 | | Nom et prénom | Numéro d'étudiant | Identifiant GitHub ou GitLab |
 |---|---|---|---|
-| Étudiant A | | ETU | |
-| Étudiant B | | ETU | |
+| Étudiant A | RAZAFINDRABAE Fenoahsina | ETU004762 | rafenouu |
+| Étudiant B | ANDRIAHERINIRINA Aina Fiarovana| ETU004970 | AinaFiarovana |
 
 Adresse du dépôt public : 
 
