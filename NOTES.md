@@ -81,6 +81,8 @@ Cherchez une méthode avec `intdiv` ou avec `%` (le reste de la division), puis 
 ## Nos décisions
 
 (Écrivez ici les choix du binôme : où se trouve chaque règle, pourquoi, les difficultés.)
+Etudiant A: R3,R4,R5,R6,R7
+Etudiant B : R1,R2,R8
 
 ---
 
